@@ -2003,11 +2003,34 @@ function Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList
     end
     return self
 end
+local function adaptiveProportion()
+    local w, h = 1920, 1080
+    pcall(function()
+        local okWs, ws = pcall(function() return game:GetService("Workspace") end)
+        local cam = okWs and ws and ws.CurrentCamera
+        if not cam then
+            local okCam, c = pcall(function() return game:GetService("Workspace").CurrentCamera end)
+            cam = okCam and c
+        end
+        if cam then
+            local okVp, vp = pcall(function() return cam.ViewportSize end)
+            if okVp and vp and vp.X > 0 and vp.Y > 0 then w, h = vp.X, vp.Y end
+        end
+    end)
+    local ratio = math.min(w / 1920, h / 1080)
+    return clamp(math.floor(100 * ratio + 0.5), 60, 160)
+end
 function Axiom.CreateWindow(opts)
     opts = opts or {}
     local self = setmetatable({ _rows = 0, _tabs = {}, _activeTab = nil }, Axiom)
-    local initPct = tonumber(opts.Proportion) or 100
-    initPct = clamp(math.floor(initPct + 0.5), 60, 160)
+    local initPct = tonumber(opts.Proportion)
+    if initPct == nil then
+        initPct = adaptiveProportion()
+        self._adaptivePct = initPct
+    else
+        initPct = math.floor(initPct + 0.5)
+    end
+    initPct = clamp(initPct, 60, 160)
     self._initPct = initPct
     local gui = inst("ScreenGui", nil, { Name = "AxiomUI", ResetOnSpawn = false,
         IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100000 })
