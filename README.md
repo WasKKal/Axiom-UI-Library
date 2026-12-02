@@ -22,6 +22,8 @@
 - 🔐 **登录启动页**：可选启动页，左侧更新日志标题常驻顶部、正文独立滚动；头像 / 用户名 / 加载按钮居中，加载动画结束后切入主界面。
 - 🔑 **卡密验证（KeySystem）**：开启后按钮文案变为「验证密钥并载入」，按钮上方出现带 `user-key` 图标的卡密输入框，占位文字与图标点击行为均可自定义；支持 Luarmor 内置适配、自定义 HTTP 接口或完全自定义校验函数。
 - 🌐 **界面多语言**：设置面板内置语言下拉（默认中文，内置 `zh` / `en`），支持追加语言包、覆盖词条、为页签与控件指定翻译键，也可用 `Translator` 完全接管。
+- 🟢 **标题栏绿点**：点击右上角绿色圆点打开设置面板（窗口比例 / 界面语言 / 应用修改），红点为关闭确认、黄点为最小化；设置面板始终可用，不依赖是否开启登录启动页。
+- 🖱️ **窗口拖动与缩放**：按住标题栏任意处拖动窗口，松手即停；最小化 / 展开围绕窗口中心平滑缩放，拖动后的位置在收放之间保持不变。
 - 🖼️ **图标缓存**：Lucide v6 图标首次加载后缓存到本地，后续启动优先读取本地，无需重复联网。
 - 🔌 **零依赖单文件**：`Axiom.lua` 独立引入，兼容主流 Roblox 执行环境与 Roblox Studio。
 
@@ -64,7 +66,7 @@ Axiom.Notify({ Title = "系统就绪", Text = "已加载完成", Type = "success
 
 | 接口 | 说明 |
 | --- | --- |
-| `Axiom.CreateWindow(opts)` | 创建窗口，`opts`：`Title`、`Info`、`Folder`（资源/配置目录名）、`ConfigName`、`Background`、`LoginInfo`、`LoginTitle`、`OnLoadScript`；卡密相关：`KeySystem`、`KeyPlaceholder`、`KeyIcon`、`KeyDefault`、`OnKeyIconClick`、`KeyCheck`、`KeyAPI`；语言相关：`Lang`、`Languages`、`Locales`、`Translator` |
+| `Axiom.CreateWindow(opts)` | 创建窗口，`opts`：`Title`、`Info`、`Folder`（资源/配置目录名）、`ConfigName`、`Background`、`LoginInfo`、`LoginTitle`、`Proportion`（初始窗口比例百分比，60–160，默认 100，与设置面板「窗口比例」一致）、`OnLoadScript`；卡密相关：`KeySystem`、`KeyPlaceholder`、`KeyIcon`、`KeyDefault`、`OnKeyIconClick`、`KeyCheck`、`KeyAPI`；语言相关：`Lang`、`Languages`、`Locales`、`Translator` |
 | `Window:AddTab(name, icon, titleKey)` | 添加选项卡，返回 `Tab`；`titleKey` 为可选页签翻译键 |
 | `Window:AddLoginParagraph(o)` | 启动页添加整行段落 |
 | `Window:ShowNotify(o)` | 窗口内右下角简易通知 |

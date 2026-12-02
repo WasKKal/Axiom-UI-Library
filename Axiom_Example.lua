@@ -35,6 +35,7 @@ local Win = Axiom.CreateWindow({
     Folder = "AxiomDemo", -- 配置文件夹
     LoginInfo = true, --一个额外的加载界面 可用于卡密验证 展示更新信息等
     LoginTitle = "版本更新日志", --登录页面的标题
+    Proportion = 100, --初始窗口比例百分比 60~160 默认100 与设置面板「窗口比例」一致
     Background = "https://raw.githubusercontent.com/WasKKal/Axiom-UI-Library/main/axiom-background.jpg", --背景图片(只支持图片)
     -- Lang 为默认语言 Languages 追加可选语言 Locales 追加或覆盖词条
     Lang = "zh",

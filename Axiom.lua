@@ -1050,8 +1050,9 @@ function Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList
     local leftW = math.floor(W * 2 / 3)
     local rightW = W - leftW
     local bodyH = H - 34
-    self._isLogin = true
+    self._isLogin = (opts.LoginInfo == true)
     self._loginLoading = false
+    if self._isLogin then
     local layer = inst("CanvasGroup", main, { Name = "LoginLayer",
         Size = UDim2.fromOffset(W, bodyH), Position = UDim2.fromOffset(0, 34),
         BackgroundColor3 = C.Bg, BorderSizePixel = 0, GroupTransparency = 0, ZIndex = 25 })
@@ -1702,6 +1703,7 @@ function Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList
         d.Visible = false; d.Active = false
         pcall(function() d.BackgroundTransparency = 1 end)
     end
+    end
     local sLayer = inst("CanvasGroup", main, { Name = "SettingsLayer",
         Size = UDim2.fromOffset(W, bodyH), Position = UDim2.fromOffset(0, 34),
         BackgroundColor3 = C.Bg, BorderSizePixel = 0, GroupTransparency = 1,
@@ -1766,11 +1768,11 @@ function Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList
     self:_bindText(secTitle, "settings.title", "UI设置")
     inst("Frame", sRight, { Size = UDim2.fromOffset(rightW - 32, 1), Position = UDim2.fromOffset(16, av2 + 54),
         BackgroundColor3 = C.Line, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 30 })
-    local minPct, maxPct, pct = 60, 160, 100
+    local minPct, maxPct, pct = 60, 160, self._initPct or 100
     local scaleCap = label(sRight, self:_t("settings.scale", "窗口比例"), 11, C.Sub, false, Enum.TextXAlignment.Left)
     scaleCap.Size = UDim2.fromOffset(90, 18); scaleCap.Position = UDim2.fromOffset(16, av2 + 64); scaleCap.ZIndex = 30
     self:_bindText(scaleCap, "settings.scale", "窗口比例")
-    local pctTx = label(sRight, "100%", 11, C.Accent, true, Enum.TextXAlignment.Right)
+    local pctTx = label(sRight, tostring(pct) .. "%", 11, C.Accent, true, Enum.TextXAlignment.Right)
     pctTx.Name = "ScaleLabel"; pctTx.Size = UDim2.fromOffset(46, 18)
     pctTx.Position = UDim2.fromOffset(rightW - 62, av2 + 64); pctTx.ZIndex = 30
     local strack = inst("TextButton", sRight, { Name = "ScaleSlider", Size = UDim2.fromOffset(rightW - 32, 6),
@@ -2004,6 +2006,9 @@ end
 function Axiom.CreateWindow(opts)
     opts = opts or {}
     local self = setmetatable({ _rows = 0, _tabs = {}, _activeTab = nil }, Axiom)
+    local initPct = tonumber(opts.Proportion) or 100
+    initPct = clamp(math.floor(initPct + 0.5), 60, 160)
+    self._initPct = initPct
     local gui = inst("ScreenGui", nil, { Name = "AxiomUI", ResetOnSpawn = false,
         IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100000 })
     local holder = resolveHolder()
@@ -2077,10 +2082,11 @@ function Axiom.CreateWindow(opts)
     self._configFolder = configFolder
     local W, H = 620, 440
     local SCALE = 0.65
+    local initialScale = SCALE * (initPct / 100)
     local main = inst("CanvasGroup", gui, { Name = "Main", Size = UDim2.fromOffset(W, H),
-        Position = UDim2.new(0.5, -(W*SCALE)/2, 0.5, -(H*SCALE)/2), BackgroundColor3 = C.Bg,
+        Position = UDim2.new(0.5, -(W*initialScale)/2, 0.5, -(H*initialScale)/2), BackgroundColor3 = C.Bg,
         BorderSizePixel = 0, ZIndex = 1, GroupTransparency = 1 })
-    local mainScale = inst("UIScale", main, { Scale = SCALE })
+    local mainScale = inst("UIScale", main, { Scale = initialScale })
     self._mainScale = mainScale
     self._baseScale = SCALE
     self._baseW, self._baseH = W, H
@@ -2096,7 +2102,7 @@ function Axiom.CreateWindow(opts)
         AutoButtonColor = false, Active = true, Visible = true, ZIndex = 1 })
     self._inputBlocker = inputBlocker
     local bar = inst("Frame", main, { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = C.Bar,
-        BorderSizePixel = 0, ZIndex = 3 })
+        BorderSizePixel = 0, Active = true, ZIndex = 3 })
     inst("UICorner", bar, { CornerRadius = UDim.new(0, 12) })
     local dots = { Color3.fromRGB(255, 95, 86), Color3.fromRGB(255, 189, 46), Color3.fromRGB(39, 201, 63) }
     local dotList = {}
@@ -2179,7 +2185,7 @@ function Axiom.CreateWindow(opts)
     self._startExitHint = startExitHint
     self._stopExitHint = stopExitHint
     local bt = label(bar, opts.Title or "AXIOM", 12, C.Sub, false, Enum.TextXAlignment.Center)
-    bt.Size = UDim2.fromOffset(300, 20); bt.Position = UDim2.fromOffset(160, 7); bt.ZIndex = 4
+    bt.Size = UDim2.fromOffset(300, 20); bt.Position = UDim2.fromOffset(160, 7); bt.ZIndex = 4; bt.Active = true
     local plusBtn = inst("ImageButton", bar, { Name = "ExpandPlus", Size = UDim2.fromOffset(16, 16),
         Position = UDim2.fromOffset(126, 9), BackgroundTransparency = 1, ImageTransparency = 1,
         AutoButtonColor = false, Visible = false, ZIndex = 5 })
@@ -2223,6 +2229,18 @@ function Axiom.CreateWindow(opts)
     local btBaseAlign = Enum.TextXAlignment.Center
     local barBaseW = UDim2.new(1, 0, 0, 34)
     self._minimized = false
+    local function centerOffsetFor(targetW, targetH)
+        local cur = main.Size
+        local pos = main.Position
+        local sc = (self._mainScale and self._mainScale.Scale) or self._baseScale or SCALE
+        local cw = cur and cur.X.Offset or W
+        local ch = cur and cur.Y.Offset or H
+        local ox = pos and pos.X.Offset or -(W * sc) / 2
+        local oy = pos and pos.Y.Offset or -(H * sc) / 2
+        local sx = pos and pos.X.Scale or 0.5
+        local sy = pos and pos.Y.Scale or 0.5
+        return UDim2.new(sx, ox + (cw - targetW) * sc / 2, sy, oy + (ch - targetH) * sc / 2)
+    end
     function self:_minimize()
         if self._minimized then return end
         self._minimized = true
@@ -2232,7 +2250,8 @@ function Axiom.CreateWindow(opts)
             for _, d in ipairs(dotList) do pcall(function() d.Visible = false end) end
         end)
         for _, d in ipairs(dotList) do fadeAny(d, 1, 0.3) end
-        tweenProp(main, { Size = UDim2.fromOffset(TITLE_W, 34) }, 0.34)
+        local miniPos = centerOffsetFor(TITLE_W, 34)
+        tweenProp(main, { Size = UDim2.fromOffset(TITLE_W, 34), Position = miniPos }, 0.34)
         tweenProp(bar, { Size = UDim2.fromOffset(TITLE_W, 34) }, 0.34)
         tweenProp(bt, { Position = UDim2.fromOffset(10, 7), Size = UDim2.fromOffset(TITLE_W - 40, 20) }, 0.3)
         pcall(function() bt.TextXAlignment = Enum.TextXAlignment.Left end)
@@ -2246,7 +2265,8 @@ function Axiom.CreateWindow(opts)
         tweenProp(bar, { Size = barBaseW }, 0.34)
         tweenProp(bt, { Position = btBasePos, Size = UDim2.fromOffset(300, 20) }, 0.34)
         pcall(function() bt.TextXAlignment = btBaseAlign end)
-        tweenProp(main, { Size = UDim2.fromOffset(W, H) }, 0.34, function()
+        local fullPos = centerOffsetFor(W, H)
+        tweenProp(main, { Size = UDim2.fromOffset(W, H), Position = fullPos }, 0.34, function()
             contentLayer.Visible = true
             for _, d in ipairs(dotList) do
                 pcall(function() d.Visible = true; d.Active = true end)
@@ -3117,9 +3137,7 @@ function Axiom.CreateWindow(opts)
     connect(noBtn.MouseButton1Click, function() hideConfirm() end)
     connect(yesBtn.MouseButton1Click, function() self:_closeWindow() end)
     connect(shade.MouseButton1Click, function() hideConfirm() end)
-    if opts.LoginInfo == true then
-        Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList)
-    end
+    Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList)
     local introLayer = inst("CanvasGroup", gui, { Name = "IntroLayer", Size = UDim2.fromScale(1, 1),
         Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1,
         GroupTransparency = 0, BorderSizePixel = 0, Visible = false, ZIndex = 60 })
