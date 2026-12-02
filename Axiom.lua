@@ -1768,7 +1768,10 @@ function Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList
     self:_bindText(secTitle, "settings.title", "UI设置")
     inst("Frame", sRight, { Size = UDim2.fromOffset(rightW - 32, 1), Position = UDim2.fromOffset(16, av2 + 54),
         BackgroundColor3 = C.Line, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 30 })
-    local minPct, maxPct, pct = 60, 160, self._initPct or 100
+    local initPct = self._initPct or 100
+    local minPct = initPct < 60 and math.max(1, math.floor(initPct * 0.5)) or 60
+    local maxPct = initPct > 160 and math.ceil(initPct * 1.6) or 160
+    local pct = initPct
     local scaleCap = label(sRight, self:_t("settings.scale", "窗口比例"), 11, C.Sub, false, Enum.TextXAlignment.Left)
     scaleCap.Size = UDim2.fromOffset(90, 18); scaleCap.Position = UDim2.fromOffset(16, av2 + 64); scaleCap.ZIndex = 30
     self:_bindText(scaleCap, "settings.scale", "窗口比例")
@@ -2018,7 +2021,7 @@ local function adaptiveProportion()
         end
     end)
     local ratio = math.min(w / 1920, h / 1080)
-    return clamp(math.floor(100 * ratio + 0.5), 60, 160)
+    return math.max(1, math.floor(100 * ratio + 0.5))
 end
 function Axiom.CreateWindow(opts)
     opts = opts or {}
@@ -2030,7 +2033,7 @@ function Axiom.CreateWindow(opts)
     else
         initPct = math.floor(initPct + 0.5)
     end
-    initPct = clamp(initPct, 60, 160)
+    initPct = math.max(1, initPct)
     self._initPct = initPct
     local gui = inst("ScreenGui", nil, { Name = "AxiomUI", ResetOnSpawn = false,
         IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100000 })
