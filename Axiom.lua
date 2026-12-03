@@ -539,6 +539,43 @@ local function targetStrokeTransparency(base, to)
     local t = clamp(to, 0, 1)
     return base + (1 - base) * t
 end
+-- 弹出菜单（语言菜单/DropMenu）挂在触发按钮子级，而按钮位于 CanvasGroup
+-- （contentLayer / SettingsLayer）内。真机 CanvasGroup 强制 ClipsDescendants=true，
+-- 所有超出其边界的后代会被裁剪——菜单向下展开越过窗口底部时会被整段裁掉，
+-- 表现为"菜单未出现/跑到窗口外面"。这里在打开时按祖先 CanvasGroup 的绝对边界
+-- 智能选择向下/向上展开，并在空间不足时压缩菜单高度（Scroller 仍可滚动全部项）。
+-- menu 与 anchor 同处一个 UIScale 子树，故用绝对坐标差/scale 还原到设计坐标。
+local function fitPopupToClip(menu, anchor, wantH, clip, scale)
+    scale = (type(scale) == "number" and scale > 0) and scale or 1
+    local ok = pcall(function()
+        local ay = anchor.AbsolutePosition.Y
+        local ah = anchor.AbsoluteSize.Y
+        local cy = clip.AbsolutePosition.Y
+        local ch = clip.AbsoluteSize.Y
+        local relY = (ay - cy) / scale          -- 按钮相对裁剪容器顶部（设计坐标）
+        local relH = ah / scale                 -- 按钮高度（设计坐标）
+        local limitH = ch / scale               -- 裁剪容器高度（设计坐标）
+        local gap = 4
+        local roomBelow = limitH - (relY + relH + gap) - 4
+        local roomAbove = relY - gap - 4
+        local h, y
+        if roomBelow >= wantH then
+            h, y = wantH, relH + gap
+        elseif roomAbove >= wantH then
+            h, y = wantH, -(wantH + gap)
+        elseif roomAbove > roomBelow then
+            h = math.max(24, math.floor(roomAbove))
+            y = -(h + gap)
+        else
+            h = math.max(24, math.floor(roomBelow))
+            y = relH + gap
+        end
+        menu.Position = UDim2.fromOffset(menu.Position.X.Offset, y)
+        menu.Size = UDim2.fromOffset(menu.Size.X.Offset, h)
+    end)
+    return ok
+end
+
 local function fade(cg, to, dur, cb)
     if not cg then return end
     local strokes = collectStrokes(cg)
@@ -1827,6 +1864,8 @@ function Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList
         end)
         langOpen = true
         langMenu.Visible = true
+        -- 真机 CanvasGroup 强制裁剪：按 SettingsLayer 边界选择展开方向/高度
+        fitPopupToClip(langMenu, langBtn, langMenuH, sLayer, self._mainScale and self._mainScale.Scale)
         fade(langMenu, 0, 0.16)
         pcall(function()
             local uis = game:GetService("UserInputService")
@@ -2666,6 +2705,8 @@ function Axiom.CreateWindow(opts)
                 end)
                 menuOpen = true
                 menu.Visible = true
+                -- 真机 CanvasGroup 强制裁剪：按 ContentLayer 边界选择展开方向/高度
+                fitPopupToClip(menu, cap, menuH, self._contentLayer, self._mainScale and self._mainScale.Scale)
                 fade(menu, 0, 0.18)
                 pcall(function()
                     local uis = game:GetService("UserInputService")
