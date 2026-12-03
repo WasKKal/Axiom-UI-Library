@@ -1799,15 +1799,9 @@ function Axiom._buildLogin(self, opts, main, bar, bt, gui, contentLayer, dotList
         Position = UDim2.new(1, -21, 0.5, -6), BackgroundTransparency = 1, ZIndex = 31 })
     applyIcon(langChev, "chevron-down", C.Sub)
     local langContentH = 8 + #self._languages * 26
-    local langMenuY = 34 + av2 + 132 + 38
-    local langLimitY = 34 + (bodyH - 48) - 6
-    local langSpace = math.max(78, langLimitY - langMenuY)
-    local langMenuH = math.min(langContentH, 164, langSpace)
-    if langMenuY + langMenuH > langLimitY then
-        langMenuY = math.max(34, langLimitY - langMenuH)
-    end
-    local langMenu = inst("CanvasGroup", main, { Name = "LanguageMenu", Size = UDim2.fromOffset(rightW - 32, langMenuH),
-        Position = UDim2.fromOffset(leftW + 16, langMenuY), BackgroundColor3 = C.Panel,
+    local langMenuH = math.min(langContentH, 164)
+    local langMenu = inst("CanvasGroup", langBtn, { Name = "LanguageMenu", Size = UDim2.fromOffset(rightW - 32, langMenuH),
+        Position = UDim2.fromOffset(0, 32), BackgroundColor3 = C.Panel,
         BorderSizePixel = 0, Visible = false, GroupTransparency = 1, ZIndex = 40, Active = true })
     corner(langMenu, 7); stroke(langMenu, C.Line, 1, 0)
     local langScroll = inst("ScrollingFrame", langMenu, { Name = "LanguageScroller",
@@ -2635,8 +2629,8 @@ function Axiom.CreateWindow(opts)
             local MENU_MAX_H = 160
             local contentH = 8 + #options * 26
             local menuH = contentH < MENU_MAX_H and contentH or MENU_MAX_H
-            local menu = inst("CanvasGroup", main, { Name = "DropMenu", Size = UDim2.fromOffset(140, menuH),
-                Position = UDim2.fromOffset(176 + rx - 140, 34 + y + 36), BackgroundColor3 = C.Panel,
+            local menu = inst("CanvasGroup", cap, { Name = "DropMenu", Size = UDim2.fromOffset(140, menuH),
+                Position = UDim2.fromOffset(0, 32), BackgroundColor3 = C.Panel,
                 BorderSizePixel = 0, Visible = false, GroupTransparency = 1, ZIndex = 14, Active = true })
             corner(menu, 7); stroke(menu, C.Line, 1, 0)
             local scroller = inst("ScrollingFrame", menu, { Name = "DropScroller",
