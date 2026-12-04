@@ -2288,29 +2288,17 @@ function Axiom.CreateWindow(opts)
     local btBaseAlign = Enum.TextXAlignment.Center
     local barBaseW = UDim2.new(1, 0, 0, 34)
     self._minimized = false
-    local function centerOffsetFor(targetW, targetH)
-        local cur = main.Size
-        local pos = main.Position
-        local sc = (self._mainScale and self._mainScale.Scale) or self._baseScale or SCALE
-        local cw = cur and cur.X.Offset or W
-        local ch = cur and cur.Y.Offset or H
-        local ox = pos and pos.X.Offset or -(W * sc) / 2
-        local oy = pos and pos.Y.Offset or -(H * sc) / 2
-        local sx = pos and pos.X.Scale or 0.5
-        local sy = pos and pos.Y.Scale or 0.5
-        return UDim2.new(sx, ox + (cw - targetW) * sc / 2, sy, oy + (ch - targetH) * sc / 2)
-    end
     function self:_minimize()
         if self._minimized then return end
         self._minimized = true
+        if type(self._stopExitHint) == "function" then self:_stopExitHint() end
         for _, d in ipairs(dotList) do pcall(function() d.Active = false end) end
         fade(contentLayer, 1, 0.3, function()
             contentLayer.Visible = false
             for _, d in ipairs(dotList) do pcall(function() d.Visible = false end) end
         end)
         for _, d in ipairs(dotList) do fadeAny(d, 1, 0.3) end
-        local miniPos = centerOffsetFor(TITLE_W, 34)
-        tweenProp(main, { Size = UDim2.fromOffset(TITLE_W, 34), Position = miniPos }, 0.34)
+        tweenProp(main, { Size = UDim2.fromOffset(TITLE_W, 34) }, 0.34)
         tweenProp(bar, { Size = UDim2.fromOffset(TITLE_W, 34) }, 0.34)
         tweenProp(bt, { Position = UDim2.fromOffset(10, 7), Size = UDim2.fromOffset(TITLE_W - 40, 20) }, 0.3)
         pcall(function() bt.TextXAlignment = Enum.TextXAlignment.Left end)
@@ -2324,11 +2312,13 @@ function Axiom.CreateWindow(opts)
         tweenProp(bar, { Size = barBaseW }, 0.34)
         tweenProp(bt, { Position = btBasePos, Size = UDim2.fromOffset(300, 20) }, 0.34)
         pcall(function() bt.TextXAlignment = btBaseAlign end)
-        local fullPos = centerOffsetFor(W, H)
-        tweenProp(main, { Size = UDim2.fromOffset(W, H), Position = fullPos }, 0.34, function()
+        tweenProp(main, { Size = UDim2.fromOffset(W, H) }, 0.34, function()
             contentLayer.Visible = true
             for _, d in ipairs(dotList) do
                 pcall(function() d.Visible = true; d.Active = true end)
+            end
+            if self._settingsOpenState and type(self._startExitHint) == "function" then
+                self:_startExitHint()
             end
         end, 0.1)
         fade(contentLayer, 0, 0.3)
@@ -2353,17 +2343,32 @@ function Axiom.CreateWindow(opts)
     local function attachDrag(target)
         connect(target.InputBegan, startDrag)
     end
-    attachDrag(bar)   
-    attachDrag(bt)    
-    if UIS then
-        connect(UIS.InputChanged, function(input)
-            if not dragging then return end
+    attachDrag(bar)
+    attachDrag(bt)
+    local function attachDragMove(target, onMove)
+        connect(target.InputChanged, function(input)
             local ok, typ = pcall(function() return input.UserInputType end)
-            if not ok or typ ~= Enum.UserInputType.MouseMovement then return end
+            if not ok then return end
+            if typ == Enum.UserInputType.MouseMovement or typ == Enum.UserInputType.Touch then onMove(input) end
+        end)
+    end
+    if UIS then
+        local function applyDragMove(input)
+            if not dragging then return end
             local dx = input.Position.X - dragStart.x
             local dy = input.Position.Y - dragStart.y
             main.Position = UDim2.new(mainStart.sx, mainStart.x + dx, mainStart.sy, mainStart.y + dy)
+        end
+        connect(UIS.InputChanged, function(input)
+            local ok, typ = pcall(function() return input.UserInputType end)
+            if not ok then return end
+            if typ == Enum.UserInputType.MouseMovement or typ == Enum.UserInputType.Touch then
+                applyDragMove(input)
+            end
         end)
+        -- 触摸/鼠标按住时，移动事件也会派发到控件自身；双通道兜底确保真机拖动不丢帧。
+        attachDragMove(bar, applyDragMove)
+        attachDragMove(bt, applyDragMove)
         connect(UIS.InputEnded, function(input)
             local ok, typ = pcall(function() return input.UserInputType end)
             if ok and (typ == Enum.UserInputType.MouseButton1 or typ == Enum.UserInputType.Touch) then
