@@ -168,6 +168,61 @@ TabAbout:AddParagraph({ Title = "Axiom UI Library", Desc = "关于", Icon = "ali
 TabAbout:AddButton({ Title = "GitHub", Desc = "打开仓库", Icon = "send",
     Callback = function() toast("仓库地址", "github.com/WasKKal/Axiom-UI-Library", "info") end })
 
+-- ===== 动态下拉演示：SetOptions / Refresh（1.1 新增） =====
+local TabDynamic = Win:AddTab("Dynamic", "refresh-cw")
+
+-- 状态段落：SetDesc 与 SetText 等价 均可改写正文
+local Status = TabDynamic:AddParagraph({
+    Title = "Status", Desc = "运行状态", Icon = "align-left",
+    Text = "等待刷新…",
+})
+
+-- Options 传空表不再报错 建好之后再随时灌入选项
+local PlayerDrop = TabDynamic:AddDropdown({
+    Title = "Player List", Desc = "空下拉 后灌选项", Icon = "users",
+    Options = {},
+    Callback = function(v)
+        Status:SetDesc("已选玩家：" .. tostring(v))
+    end,
+})
+
+-- 动态点位：换表后旧选中项若不在新表中会被自动剔除
+local PointDrop = TabDynamic:AddDropdown({
+    Title = "Teleport Point", Desc = "点位可重建", Icon = "map-pin",
+    Options = { "矿石区", "BOSS房", "矿洞" }, Default = "矿石区",
+    Callback = function(v)
+        Status:SetText("传送点：" .. tostring(v))
+        toast("传送点", "已选择 " .. tostring(v), "success")
+    end,
+})
+
+local setA = { "矿石区", "BOSS房", "矿洞" }
+local setB = { "农场", "决斗场", "商店" }
+
+TabDynamic:AddButton({
+    Title = "刷新玩家", Desc = "SetOptions 重新灌入", Icon = "refresh-cw",
+    Callback = function()
+        local list = {}
+        pcall(function()
+            for _, p in ipairs(game:GetPlayers()) do list[#list + 1] = p.Name end
+        end)
+        if #list == 0 then list = { "Player1", "Player2", "Player3" } end
+        PlayerDrop:SetOptions(list)
+        PlayerDrop:Select(list[1], true)
+        Status:SetDesc("玩家列表已刷新，共 " .. #list .. " 项")
+    end,
+})
+
+local swapAB = false
+TabDynamic:AddButton({
+    Title = "切换点位组", Desc = "Refresh 与 SetOptions 同义", Icon = "repeat",
+    Callback = function()
+        swapAB = not swapAB
+        PointDrop:Refresh(swapAB and setB or setA)
+        Status:SetText("点位组：" .. (swapAB and "B" or "A"))
+    end,
+})
+
 -- 添加LoginInfo页面的段落
 Win:AddLoginParagraph({
     Title = "v1.0.0", Icon = "align-left",
