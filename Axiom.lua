@@ -2493,6 +2493,7 @@ function Axiom.CreateWindow(opts)
                 obj.Value = sub.Text
                 touchConfig(obj)
             end
+            obj.SetDesc = function(_, v) return obj:SetText(v) end
             obj.Set = function(_, v, fire)
                 obj:SetText(v)
                 if fire then emit(obj, obj.Value) end
@@ -2649,7 +2650,9 @@ function Axiom.CreateWindow(opts)
                     for _, v in ipairs(d) do selected[v] = true end
                 elseif type(d) == "string" then selected[d] = true end
             else
-                selected[o.Default or options[1]] = true
+                local d0 = o.Default
+                if d0 == nil then d0 = options[1] end
+                if d0 ~= nil then selected[d0] = true end
             end
             local function keys()
                 local arr = {}
@@ -2771,6 +2774,50 @@ function Axiom.CreateWindow(opts)
                 selected = {}; refreshChecks(); cur.Text = display(); obj.Value = multi and {} or nil
                 touchConfig(obj)
             end
+            function obj:SetOptions(list)
+                if menuOpen then closeMenu() end
+                for i = #options, 1, -1 do options[i] = nil end
+                local add = type(list) == "table" and list or {}
+                for i = 1, #add do options[i] = add[i] end
+                for _, ui in pairs(checks) do
+                    pcall(function() ui.row:Destroy() end)
+                end
+                checks = {}
+                local valid = {}
+                for _, v in ipairs(options) do valid[v] = true end
+                for k in pairs(selected) do
+                    if not valid[k] then selected[k] = nil end
+                end
+                contentH = 8 + #options * 26
+                menuH = contentH < MENU_MAX_H and contentH or MENU_MAX_H
+                pcall(function() menu.Size = UDim2.fromOffset(140, menuH) end)
+                pcall(function() scroller.CanvasSize = UDim2.new(0, 0, 0, contentH) end)
+                for i, opt in ipairs(options) do
+                    local rb = inst("TextButton", scroller, { Size = UDim2.new(1, -8, 0, 22),
+                        Position = UDim2.fromOffset(4, 4 + (i - 1) * 26), BackgroundColor3 = C.Row,
+                        BorderSizePixel = 0, Text = "", AutoButtonColor = false, ZIndex = 15 })
+                    corner(rb, 5)
+                    local rl = label(rb, tostring(opt), 12, C.Text, false, Enum.TextXAlignment.Center)
+                    rl.Size = UDim2.fromScale(1, 1); rl.ZIndex = 16
+                    checks[opt] = { row = rb, txt = rl }
+                    connect(rb.MouseButton1Click, function()
+                        if multi then
+                            selected[opt] = not selected[opt]
+                        else
+                            selected = {}; selected[opt] = true; closeMenu()
+                        end
+                        refreshChecks()
+                        cur.Text = display(); obj.Value = multi and keys() or keys()[1]
+                        emit(obj, obj.Value)
+                    end)
+                end
+                refreshChecks()
+                cur.Text = display()
+                obj.Value = multi and keys() or keys()[1]
+                touchConfig(obj)
+                return obj
+            end
+            obj.Refresh = obj.SetOptions
             registerConfig(self, obj, o, "Dropdown")
         elseif kind == "ColorPicker" then
             local def = isColor3(o.Default) and o.Default or Color3.fromRGB(255, 96, 96)
