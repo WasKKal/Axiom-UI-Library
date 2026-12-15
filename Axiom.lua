@@ -3,6 +3,7 @@ local LUCIDE_MODULE_PATH = LUCIDE_CACHE_DIR .. "/init.lua"
 local LucideModule = nil
 local LucideCache = {}
 local LucideSource = "none"
+local BG_V2_URL = "https://raw.githubusercontent.com/WasKKal/Axiom-UI-Library/main/axiom-background-v2.jpg"
 local LUCIDE_URLS = {
     "https://gcore.jsdelivr.net/gh/WasKKal/DeltaExecutor-UI-Rebuild@lucide-v6/lucide/init.lua",
     "https://cdn.jsdelivr.net/gh/WasKKal/DeltaExecutor-UI-Rebuild@lucide-v6/lucide/init.lua",
@@ -2256,6 +2257,9 @@ function Axiom.CreateWindow(opts)
     self._contentLayer = contentLayer
     self._wallpaper = nil
     local bgSrc = opts.Background
+    if type(bgSrc) == "string" and bgSrc:match("axiom%-background%.jpg") and not bgSrc:find("background%-v2") then
+        bgSrc = BG_V2_URL
+    end
     local hasBg = type(bgSrc) == "string" and #bgSrc > 0
     if hasBg then
         local asset = resolveImage(bgSrc, assetDir)
